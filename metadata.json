@@ -1,0 +1,6 @@
+{
+  "name": "Nursing Store",
+  "description": "Hospital store inventory prototype with modular Oracle Fusion Cloud SCM read-only integration, offline-first stock drafts, and immutable audit trail.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

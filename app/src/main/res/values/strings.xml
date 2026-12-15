@@ -1,0 +1,115 @@
+<resources>
+    <string name="app_name">Nursing Store</string>
+
+    <!-- Navigation & Top Bar -->
+    <string name="nav_search">Search</string>
+    <string name="nav_on_hand">On-Hand</string>
+    <string name="nav_drafts">Drafts</string>
+    <string name="nav_sync">Sync</string>
+    <string name="nav_audit">Audit</string>
+    <string name="action_settings_diagnostics">Settings and Diagnostics</string>
+    <string name="action_navigate_back">Back</string>
+    <string name="badge_phase_1_mock">PHASE 1 · MOCK READ-ONLY</string>
+    <string name="badge_kill_switch_on">SYNC DISABLED</string>
+
+    <!-- Global Status Banners -->
+    <string name="banner_kill_switch_title">Oracle Sync Kill Switch Active</string>
+    <string name="banner_kill_switch_body">All Oracle read and write sync calls are blocked immediately. Local drafts and audit logging remain available.</string>
+    <string name="banner_offline_title">Offline Mode Active</string>
+    <string name="banner_offline_body">Showing last verified cache and local records. New Stock IN/OUT drafts are saved locally with idempotency keys.</string>
+
+    <!-- Screen 1: Item Search -->
+    <string name="search_title">Item Master Search</string>
+    <string name="search_subtitle">Read-only lookup via OracleService (itemsV2 mock)</string>
+    <string name="search_item_number_label">Item Number</string>
+    <string name="search_item_number_hint">e.g. SSU30001</string>
+    <string name="search_org_label">Organization</string>
+    <string name="search_button">Search Oracle</string>
+    <string name="search_quick_picks">Quick test items</string>
+    <string name="search_empty_title">No matching items returned</string>
+    <string name="search_empty_body">An empty search result does not indicate an authentication or permission failure. Verify the item number and organization code.</string>
+    <string name="search_include_historical">Include obsolete historical codes</string>
+    <string name="search_historical_note">Historical obsolete item preserved for audit traceability. Do not use for new stock movements.</string>
+    <string name="search_view_on_hand">View On-Hand</string>
+    <string name="search_create_draft">New Draft</string>
+    <string name="status_active">ACTIVE</string>
+    <string name="status_inactive">INACTIVE</string>
+    <string name="status_obsolete">OBSOLETE</string>
+    <string name="label_lot_controlled">Lot-Controlled</string>
+    <string name="label_non_lot">Standard (Non-Lot)</string>
+
+    <!-- Screen 2: On-Hand View -->
+    <string name="on_hand_title">On-Hand Balances</string>
+    <string name="on_hand_subtitle">Source of truth: Oracle Fusion SCM (Read-Only)</string>
+    <string name="on_hand_select_item">Inspect Item</string>
+    <string name="on_hand_oracle_confirmed_label">Oracle-confirmed</string>
+    <string name="on_hand_local_pending_label">Local pending</string>
+    <string name="on_hand_available_label">Available (Oracle ± pending)</string>
+    <string name="on_hand_subinventory">Subinventory</string>
+    <string name="on_hand_locator">Locator</string>
+    <string name="on_hand_lot">Lot</string>
+    <string name="on_hand_expiry">Expiry</string>
+    <string name="on_hand_no_record_title">No on-hand record in Oracle</string>
+    <string name="on_hand_no_record_body">This item exists in the Oracle item master, but currently has no on-hand quantity record in organization %1$s. Zero on-hand does not mean the item is absent from the catalog.</string>
+    <string name="on_hand_refresh">Refresh On-Hand</string>
+    <string name="on_hand_draft_action">Record Local IN / OUT</string>
+    <string name="on_hand_breakdown_title">Reconciliation Summary</string>
+
+    <!-- Screen 3: Local Transactions -->
+    <string name="drafts_title">Local Stock Drafts</string>
+    <string name="drafts_subtitle">Stored locally only · Phase 1 blocks Oracle writes</string>
+    <string name="drafts_type_in">Stock IN</string>
+    <string name="drafts_type_out">Stock OUT</string>
+    <string name="drafts_item_label">Item Number</string>
+    <string name="drafts_org_label">Organization</string>
+    <string name="drafts_subinventory_label">Subinventory</string>
+    <string name="drafts_locator_label">Locator</string>
+    <string name="drafts_lot_label">Lot Number (optional)</string>
+    <string name="drafts_qty_label">Quantity</string>
+    <string name="drafts_note_label">Clinical / Store Reason</string>
+    <string name="drafts_idempotency_label">Idempotency Key</string>
+    <string name="drafts_save_button">Save Local Draft</string>
+    <string name="drafts_recent_title">Recent Local Pending Drafts</string>
+    <string name="drafts_empty">No local pending drafts yet. Create a Stock IN or OUT draft above.</string>
+    <string name="drafts_obsolete_warning">Historical / obsolete items cannot be used for new stock movements.</string>
+    <string name="drafts_validation_qty">Enter a whole quantity greater than zero.</string>
+    <string name="drafts_validation_item">Select or enter a valid item number first.</string>
+    <string name="drafts_saved_banner">Draft saved locally with idempotency key %1$s</string>
+
+    <!-- Screen 4: Sync Status -->
+    <string name="sync_title">Sync Queue &amp; Status</string>
+    <string name="sync_subtitle">Never marked SYNCED on HTTP success alone; requires Oracle verification</string>
+    <string name="sync_filter_all">All</string>
+    <string name="sync_queue_action">Queue Draft</string>
+    <string name="sync_retry_action">Flag Manual Review</string>
+    <string name="sync_phase1_guard_note">Phase 1 Read-Only Guard: outbound Oracle write APIs are locked. Drafts remain local until Oracle IT approves Phase 3.</string>
+    <string name="sync_oracle_ref_label">Oracle Txn Ref</string>
+    <string name="sync_idempotency_prefix">Key: %1$s</string>
+    <string name="sync_empty">No transactions match the selected status filter.</string>
+
+    <!-- Screen 5: Audit Log -->
+    <string name="audit_title">Immutable Audit Log</string>
+    <string name="audit_subtitle">Append-only local ledger of every inventory and sync event</string>
+    <string name="audit_immutable_badge">APPEND-ONLY · NO EDITS OR DELETES</string>
+    <string name="audit_empty">No audit events recorded yet.</string>
+
+    <!-- Screen 6: Settings & Diagnostics -->
+    <string name="settings_title">Settings &amp; Diagnostics</string>
+    <string name="settings_subtitle">Integration controls, pinned API version, and Oracle IT readiness</string>
+    <string name="settings_kill_switch_title">Global Oracle Sync Kill Switch</string>
+    <string name="settings_kill_switch_desc">Immediately disables all Oracle sync reads and queued submissions without redeploying the app.</string>
+    <string name="settings_offline_title">Simulate Offline Mode</string>
+    <string name="settings_offline_desc">Test offline tolerance, banner visibility, and local-only Stock IN/OUT draft persistence.</string>
+    <string name="settings_diagnostics_card">Oracle Adapter Diagnostics</string>
+    <string name="settings_mode_label">Integration Mode</string>
+    <string name="settings_mode_value">MockOracleService (Phase 1 Read-Only)</string>
+    <string name="settings_api_version_label">Pinned Oracle API Version</string>
+    <string name="settings_base_url_label">Tenant Reference Host</string>
+    <string name="settings_write_gate_label">Outbound Write Gate</string>
+    <string name="settings_write_gate_value">LOCKED (Requires Oracle IT Phase 3 Sign-Off)</string>
+    <string name="settings_health_check_button">Run Adapter Health Check</string>
+    <string name="settings_checklist_title">Oracle IT Go-Live Prerequisites</string>
+
+    <!-- Common -->
+    <string name="error_generic_retry">Retry</string>
+</resources>

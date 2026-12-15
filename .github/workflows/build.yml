@@ -1,0 +1,230 @@
+# Project type detected: Native Android (Kotlin + Jetpack Compose + Gradle).
+# Built directly with ./gradlew (no Node/Capacitor web build step required).
+name: Nursing Store CI
+
+on:
+  push:
+    branches:
+      - main
+    tags:
+      - 'v*'
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: Lint, Oracle Guard, and Unit Tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7.0.1
+
+      - name: Enforce Phase 1 Oracle & Credential Guard
+        shell: bash
+        run: |
+          set -euo pipefail
+          # Fail if the live production tenant host or hardcoded auth headers appear in app source
+          if grep -rnIE 'fa-exjh-saasfaprod1|Authorization:|Bearer ' app/src; then
+            echo "ERROR: Prohibited production Oracle host or authorization literal found in app/src."
+            exit 1
+          fi
+          echo "Source guard passed: no live Oracle host or auth headers in app/src."
+
+      - name: Set up Java 17 (Temurin)
+        uses: actions/setup-java@v6.3.0
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v4.0.4
+
+      - name: Set up Gradle with dependency caching
+        uses: gradle/actions/setup-gradle@v6.4.1
+
+      - name: Make gradlew executable
+        run: chmod +x gradlew
+
+      - name: Run Android Lint and Unit Tests (MockOracleService)
+        run: ./gradlew :app:lintDebug :app:testDebugUnitTest --stacktrace
+
+      - name: Upload test and lint reports on failure
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: test-and-lint-reports
+          path: |
+            app/build/reports/tests/testDebugUnitTest/
+            app/build/reports/lint-results-debug.html
+          retention-days: 7
+          if-no-files-found: ignore
+
+  secret-scan:
+    name: Secret Scan (Gitleaks)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout full history for secret scan
+        uses: actions/checkout@v7.0.1
+        with:
+          fetch-depth: 0
+
+      - name: Run Gitleaks secret scan
+        uses: gitleaks/gitleaks-action@v3.0.0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  build-debug:
+    name: Build Debug APK
+    needs: [test, secret-scan]
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7.0.1
+
+      - name: Set up Java 17 (Temurin)
+        uses: actions/setup-java@v6.3.0
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v4.0.4
+
+      - name: Set up Gradle with dependency caching
+        uses: gradle/actions/setup-gradle@v6.4.1
+
+      - name: Prepare debug keystore for signingConfigs.debugConfig
+        shell: bash
+        run: |
+          set +x
+          if [ -f debug.keystore.base64 ]; then
+            base64 -d debug.keystore.base64 > debug.keystore
+          elif [ ! -f debug.keystore ]; then
+            keytool -genkeypair -v \
+              -keystore debug.keystore \
+              -storepass android \
+              -alias androiddebugkey \
+              -keypass android \
+              -keyalg RSA \
+              -keysize 2048 \
+              -validity 10000 \
+              -dname "CN=Android Debug,O=Android,C=US" >/dev/null 2>&1
+          fi
+
+      - name: Build Debug APK
+        run: |
+          chmod +x gradlew
+          ./gradlew :app:assembleDebug
+
+      - name: Clean up temporary debug keystore
+        if: always()
+        run: rm -f debug.keystore
+
+      - name: Upload Debug APK artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: nursing-store-debug-apk
+          path: app/build/outputs/apk/debug/*.apk
+          retention-days: 14
+          if-no-files-found: error
+
+  build-release:
+    name: Build Signed Release AAB & APK
+    needs: [test, secret-scan]
+    if: github.event_name == 'workflow_dispatch' || startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+
+    steps:
+      - name: Check release signing secrets
+        id: check_secrets
+        shell: bash
+        env:
+          HAS_KS: ${{ secrets.ANDROID_KEYSTORE_BASE64 != '' }}
+          HAS_KS_PW: ${{ secrets.ANDROID_KEYSTORE_PASSWORD != '' }}
+          HAS_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS != '' }}
+          HAS_KEY_PW: ${{ secrets.ANDROID_KEY_PASSWORD != '' }}
+        run: |
+          set +x
+          if [ "$HAS_KS" = "true" ] && [ "$HAS_KS_PW" = "true" ] && [ "$HAS_ALIAS" = "true" ] && [ "$HAS_KEY_PW" = "true" ]; then
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "Release signing secrets are not all configured; skipping signed release build cleanly."
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Checkout repository
+        if: steps.check_secrets.outputs.ready == 'true'
+        uses: actions/checkout@v7.0.1
+
+      - name: Set up Java 17 (Temurin)
+        if: steps.check_secrets.outputs.ready == 'true'
+        uses: actions/setup-java@v6.3.0
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Android SDK
+        if: steps.check_secrets.outputs.ready == 'true'
+        uses: android-actions/setup-android@v4.0.4
+
+      - name: Set up Gradle with dependency caching
+        if: steps.check_secrets.outputs.ready == 'true'
+        uses: gradle/actions/setup-gradle@v6.4.1
+
+      - name: Decode release keystore to temporary file
+        if: steps.check_secrets.outputs.ready == 'true'
+        shell: bash
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+        run: |
+          set +x
+          set -euo pipefail
+          if [ "$ANDROID_KEY_ALIAS" != "upload" ]; then
+            echo "ERROR: app/build.gradle.kts signingConfigs.release expects keyAlias 'upload'."
+            exit 1
+          fi
+          KEYSTORE_TMP="${{ runner.temp }}/release-upload-key.jks"
+          printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 -d > "$KEYSTORE_TMP"
+          chmod 600 "$KEYSTORE_TMP"
+
+      - name: Build Signed Release AAB and APK
+        if: steps.check_secrets.outputs.ready == 'true'
+        env:
+          KEYSTORE_PATH: ${{ runner.temp }}/release-upload-key.jks
+          STORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          chmod +x gradlew
+          ./gradlew :app:bundleRelease :app:assembleRelease
+
+      - name: Delete temporary release keystore
+        if: always()
+        run: rm -f "${{ runner.temp }}/release-upload-key.jks"
+
+      - name: Upload Signed Release AAB and APK
+        if: steps.check_secrets.outputs.ready == 'true'
+        uses: actions/upload-artifact@v7
+        with:
+          name: nursing-store-release-bundles
+          path: |
+            app/build/outputs/bundle/release/*.aab
+            app/build/outputs/apk/release/*.apk
+          retention-days: 30
+          if-no-files-found: error
